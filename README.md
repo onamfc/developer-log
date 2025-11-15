@@ -90,7 +90,7 @@ The config file will be automatically loaded when the module is imported (in non
 
 ```json
 {
-  "enabledTags": ["database", "api", "auth"]
+  "disabledTags": ["verbose", "debug", "trace"]
 }
 ```
 
@@ -100,7 +100,9 @@ No additional code needed - just import and use:
 import { dev } from '@onamfc/developer-log';
 
 // Config already loaded automatically!
-dev.log('Query executed', { tag: 'database' }); // Shows if 'database' is enabled
+// All tags show except those in disabledTags
+dev.log('Query executed', { tag: 'database' }); // Shows
+dev.log('Verbose details', { tag: 'verbose' }); // Hidden
 ```
 
 **Option 2: Programmatic Configuration**
@@ -110,8 +112,8 @@ For dynamic configuration or when you need to set tags based on runtime conditio
 ```typescript
 import { dev } from '@onamfc/developer-log';
 
-// Configure which tags to show
-dev.configure({ enabledTags: ['database', 'api', 'auth'] });
+// Hide specific tags, show everything else
+dev.configure({ disabledTags: ['verbose', 'debug', 'trace'] });
 ```
 
 **Where to place `dev.configure()`:**
@@ -132,6 +134,16 @@ import { dev } from '@onamfc/developer-log';
 
 dev.loadConfig('./config/dev-log.config.json');
 ```
+
+**Config File Format:**
+
+```json
+{
+  "disabledTags": ["verbose", "debug", "trace"]
+}
+```
+
+All tags are shown by default. Only tags in `disabledTags` will be hidden.
 
 **Configuration Priority:**
 
@@ -158,48 +170,51 @@ dev.error('Critical error occurred', error);
 ### Filtering Behavior
 
 - **No configuration**: All logs (tagged and untagged) are displayed
-- **With configuration**: Only untagged logs and logs with enabled tags are displayed
+- **With `disabledTags`**: All logs except those with disabled tags are displayed
+- **Untagged logs**: Always displayed regardless of configuration
 - **Production environment**: All logs are suppressed (tags have no effect)
 
 ### Practical Examples
 
-**Scenario 1: Debugging a specific feature**
+**Scenario 1: Hiding noisy logs**
 
 ```typescript
-// Your codebase has logs for various features
-dev.log('Fetching user profile', { tag: 'profile' });
-dev.log('Loading dashboard data', { tag: 'dashboard' });
-dev.log('Syncing notifications', { tag: 'notifications' });
+// You have lots of verbose logs that clutter your console
+dev.log('Verbose cache details', data, { tag: 'verbose' });
+dev.log('Debug information', { tag: 'debug' });
+dev.log('Trace data', { tag: 'trace' });
+dev.log('User logged in', { tag: 'auth' }); // Important log
 
-// Only debug the profile feature
-dev.configure({ enabledTags: ['profile'] });
-// Now only profile-related logs will show
+// Hide the noisy tags, but keep everything else
+dev.configure({ disabledTags: ['verbose', 'debug', 'trace'] });
+// Now: auth and all other logs show, but verbose/debug/trace are hidden
 ```
 
-**Scenario 2: Microservices or multi-component apps**
+**Scenario 2: Production-like logging in development**
 
 ```typescript
-// Different services/components use different tags
-dev.log('Auth service started', { tag: 'auth-service' });
-dev.log('Payment service started', { tag: 'payment-service' });
-dev.error('Email service error', error, { tag: 'email-service' });
+// Disable development-only debug logs
+dev.log('SQL Query: SELECT * FROM users', { tag: 'sql-debug' });
+dev.log('Cache hit ratio: 85%', { tag: 'performance-debug' });
+dev.error('Payment failed', error, { tag: 'payment' }); // Important
 
-// Focus on payment-related issues
-dev.configure({ enabledTags: ['payment-service'] });
+// Simulate production logging
+dev.configure({ disabledTags: ['sql-debug', 'performance-debug'] });
+// Only important logs show, like production
 ```
 
-**Scenario 3: Development vs Testing**
+**Scenario 3: Dynamic configuration via environment**
 
 ```typescript
 // In your main app entry point
-if (process.env.DEBUG_TAGS) {
+if (process.env.DISABLE_TAGS) {
   dev.configure({
-    enabledTags: process.env.DEBUG_TAGS.split(',')
+    disabledTags: process.env.DISABLE_TAGS.split(',')
   });
 }
 
-// Run with: DEBUG_TAGS=database,api npm start
-// Only database and api logs will show
+// Run with: DISABLE_TAGS=verbose,debug npm start
+// All logs show except verbose and debug
 ```
 
 ### Supported Methods
@@ -260,12 +275,12 @@ dev.table(data);
 ```typescript
 // After migration, optionally add tags
 dev.log('User authenticated', user, { tag: 'auth' });
-dev.error('Database query failed', error, { tag: 'database' });
-dev.warn('Rate limit approaching', metrics, { tag: 'api' });
+dev.log('Verbose trace data', data, { tag: 'verbose' });
+dev.warn('Debug information', { tag: 'debug' });
 
-// Configure to show only specific tags
-dev.configure({ enabledTags: ['auth', 'database'] });
-// Now only 'auth' and 'database' logs will show, 'api' will be hidden
+// Hide noisy tags to clean up your console
+dev.configure({ disabledTags: ['verbose', 'debug'] });
+// Now 'verbose' and 'debug' logs are hidden, everything else shows
 ```
 
 ## Platform Support
@@ -291,11 +306,12 @@ Basic logging works perfectly, with some limitations:
 import { dev } from '@onamfc/developer-log';
 
 // Use programmatic configuration instead of file-based
-dev.configure({ enabledTags: ['api', 'auth'] });
+dev.configure({ disabledTags: ['verbose', 'debug'] });
 
 // Everything else works the same
-dev.log('User logged in', { tag: 'auth' });
-dev.error('API error', error, { tag: 'api' });
+dev.log('User logged in', { tag: 'auth' }); // Shows
+dev.log('Verbose details', { tag: 'verbose' }); // Hidden
+dev.error('API error', error, { tag: 'api' }); // Shows
 ```
 
 ## TypeScript

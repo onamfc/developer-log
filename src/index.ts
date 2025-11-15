@@ -5,7 +5,7 @@ interface LogOptions {
 }
 
 interface Config {
-  enabledTags?: string[];
+  disabledTags?: string[];
 }
 
 interface Dev {
@@ -55,13 +55,13 @@ const isNodeEnvironment = (): boolean => {
 const noop = (): void => {};
 
 // Configuration state
-let enabledTags: Set<string> | null = null;
+let disabledTags: Set<string> | null = null;
 
 const configure = (config: Config): void => {
-  if (config.enabledTags) {
-    enabledTags = new Set(config.enabledTags);
+  if (config.disabledTags) {
+    disabledTags = new Set(config.disabledTags);
   } else {
-    enabledTags = null;
+    disabledTags = null;
   }
 };
 
@@ -163,17 +163,13 @@ const createLogMethod = (consoleMethod: (...args: any[]) => void): LogMethod => 
       return;
     }
 
-    // If no config is set, show all tagged logs
-    if (enabledTags === null) {
-      consoleMethod(...filteredArgs);
-      return;
+    // If disabledTags is set, hide only disabled tags
+    if (disabledTags !== null && disabledTags.has(tag)) {
+      return; // Skip this log (it's disabled)
     }
 
-    // If tag is in enabled tags, show it
-    if (enabledTags.has(tag)) {
-      consoleMethod(...filteredArgs);
-    }
-    // Otherwise, skip (noop)
+    // Show all other logs (no config or tag not disabled)
+    consoleMethod(...filteredArgs);
   };
 };
 
