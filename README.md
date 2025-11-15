@@ -79,7 +79,33 @@ Control which logs are displayed during development using optional tags. This is
 
 ### Configuration
 
-**Option 1: Programmatic Configuration**
+**Option 1: Auto-Load (Recommended)**
+
+Simply create a config file in your project root with one of these names:
+- `dev-log.config.json`
+- `.devlogrc.json`
+- `.devlogrc`
+
+The config file will be automatically loaded when the module is imported (in non-production environments only).
+
+```json
+{
+  "enabledTags": ["database", "api", "auth"]
+}
+```
+
+No additional code needed - just import and use:
+
+```typescript
+import { dev } from '@onamfc/developer-log';
+
+// Config already loaded automatically!
+dev.log('Query executed', { tag: 'database' }); // Shows if 'database' is enabled
+```
+
+**Option 2: Programmatic Configuration**
+
+For dynamic configuration or when you need to set tags based on runtime conditions:
 
 ```typescript
 import { dev } from '@onamfc/developer-log';
@@ -88,23 +114,31 @@ import { dev } from '@onamfc/developer-log';
 dev.configure({ enabledTags: ['database', 'api', 'auth'] });
 ```
 
-**Option 2: Load from Config File**
+**Where to place `dev.configure()`:**
+- In your main entry point (`index.ts`, `app.ts`, `server.ts`, `main.ts`)
+- Before any code that uses tagged logs
+- In framework initialization:
+  - **Express/Node.js**: Top of your main server file
+  - **Next.js**: In `_app.tsx` or `layout.tsx`
+  - **React**: In `index.tsx` or `App.tsx`
+  - **NestJS**: In `main.ts` before `app.listen()`
 
-Create a config file (e.g., `dev-log.config.json`):
+**Option 3: Explicit File Loading**
 
-```json
-{
-  "enabledTags": ["database", "api", "auth"]
-}
-```
-
-Then load it in your application:
+Load a config file from a specific path:
 
 ```typescript
 import { dev } from '@onamfc/developer-log';
 
-dev.loadConfig('./dev-log.config.json');
+dev.loadConfig('./config/dev-log.config.json');
 ```
+
+**Configuration Priority:**
+
+If multiple configuration methods are used, the last one wins:
+1. Auto-loaded config (happens first, at module import)
+2. Programmatic `dev.configure()` (overrides auto-loaded config)
+3. Explicit `dev.loadConfig()` (overrides everything)
 
 ### Using Tags
 
