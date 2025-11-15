@@ -268,6 +268,36 @@ dev.configure({ enabledTags: ['auth', 'database'] });
 // Now only 'auth' and 'database' logs will show, 'api' will be hidden
 ```
 
+## Platform Support
+
+### Node.js
+Full support for all features including:
+- ✅ Tag-based filtering
+- ✅ Auto-load config from files
+- ✅ Programmatic configuration
+- ✅ File-based configuration with `loadConfig()`
+
+### React Native / Browser
+Basic logging works perfectly, with some limitations:
+- ✅ All console methods work (log, error, warn, etc.)
+- ✅ Tag-based filtering with programmatic configuration
+- ✅ Production environment suppression
+- ❌ Auto-load config files (Node.js file system not available)
+- ❌ `dev.loadConfig()` (Node.js file system not available)
+
+**React Native Usage:**
+
+```typescript
+import { dev } from '@onamfc/developer-log';
+
+// Use programmatic configuration instead of file-based
+dev.configure({ enabledTags: ['api', 'auth'] });
+
+// Everything else works the same
+dev.log('User logged in', { tag: 'auth' });
+dev.error('API error', error, { tag: 'api' });
+```
+
 ## TypeScript
 
 This package is written in TypeScript and includes type definitions out of the box.

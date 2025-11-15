@@ -1,6 +1,3 @@
-import * as fs from 'fs';
-import * as path from 'path';
-
 type LogMethod = (...args: any[]) => void;
 
 interface LogOptions {
@@ -42,6 +39,19 @@ const isProduction = (): boolean => {
   return false;
 };
 
+// Check if we're in a Node.js environment with fs/path modules available
+const isNodeEnvironment = (): boolean => {
+  try {
+    return (
+      typeof process !== 'undefined' &&
+      typeof process.versions !== 'undefined' &&
+      typeof process.versions.node !== 'undefined'
+    );
+  } catch {
+    return false;
+  }
+};
+
 const noop = (): void => {};
 
 // Configuration state
@@ -56,7 +66,16 @@ const configure = (config: Config): void => {
 };
 
 const loadConfig = (filePath: string): void => {
+  if (!isNodeEnvironment()) {
+    console.warn('loadConfig() is only available in Node.js environments');
+    return;
+  }
+
   try {
+    // Dynamic require to avoid issues in non-Node environments
+    const fs = require('fs');
+    const path = require('path');
+
     const absolutePath = path.isAbsolute(filePath) ? filePath : path.resolve(process.cwd(), filePath);
     const fileContent = fs.readFileSync(absolutePath, 'utf-8');
     const config: Config = JSON.parse(fileContent);
@@ -69,29 +88,37 @@ const loadConfig = (filePath: string): void => {
 // Auto-load config file if it exists (runs at module load time in non-production)
 const autoLoadConfig = (): void => {
   // Only attempt auto-load in non-production and when in Node.js environment
-  if (isProduction() || typeof process === 'undefined' || !process.cwd) {
+  if (isProduction() || !isNodeEnvironment()) {
     return;
   }
 
-  const configFileNames = [
-    'dev-log.config.json',
-    '.devlogrc.json',
-    '.devlogrc'
-  ];
+  try {
+    // Dynamic require to avoid issues in non-Node environments
+    const fs = require('fs');
+    const path = require('path');
 
-  for (const fileName of configFileNames) {
-    try {
-      const configPath = path.resolve(process.cwd(), fileName);
-      if (fs.existsSync(configPath)) {
-        const fileContent = fs.readFileSync(configPath, 'utf-8');
-        const config: Config = JSON.parse(fileContent);
-        configure(config);
-        return; // Stop after loading the first config file found
+    const configFileNames = [
+      'dev-log.config.json',
+      '.devlogrc.json',
+      '.devlogrc'
+    ];
+
+    for (const fileName of configFileNames) {
+      try {
+        const configPath = path.resolve(process.cwd(), fileName);
+        if (fs.existsSync(configPath)) {
+          const fileContent = fs.readFileSync(configPath, 'utf-8');
+          const config: Config = JSON.parse(fileContent);
+          configure(config);
+          return; // Stop after loading the first config file found
+        }
+      } catch (error) {
+        // Silently ignore errors during auto-load
+        // Users can still use dev.loadConfig() for explicit loading with error messages
       }
-    } catch (error) {
-      // Silently ignore errors during auto-load
-      // Users can still use dev.loadConfig() for explicit loading with error messages
     }
+  } catch (error) {
+    // Silently fail if fs/path modules are not available (e.g., in React Native)
   }
 };
 
