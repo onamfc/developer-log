@@ -66,6 +66,35 @@ const loadConfig = (filePath: string): void => {
   }
 };
 
+// Auto-load config file if it exists (runs at module load time in non-production)
+const autoLoadConfig = (): void => {
+  // Only attempt auto-load in non-production and when in Node.js environment
+  if (isProduction() || typeof process === 'undefined' || !process.cwd) {
+    return;
+  }
+
+  const configFileNames = [
+    'dev-log.config.json',
+    '.devlogrc.json',
+    '.devlogrc'
+  ];
+
+  for (const fileName of configFileNames) {
+    try {
+      const configPath = path.resolve(process.cwd(), fileName);
+      if (fs.existsSync(configPath)) {
+        const fileContent = fs.readFileSync(configPath, 'utf-8');
+        const config: Config = JSON.parse(fileContent);
+        configure(config);
+        return; // Stop after loading the first config file found
+      }
+    } catch (error) {
+      // Silently ignore errors during auto-load
+      // Users can still use dev.loadConfig() for explicit loading with error messages
+    }
+  }
+};
+
 // Helper to check if last argument is a tag options object
 const extractTagFromArgs = (args: any[]): { filteredArgs: any[]; tag: string | null } => {
   if (args.length === 0) {
@@ -120,6 +149,9 @@ const createLogMethod = (consoleMethod: (...args: any[]) => void): LogMethod => 
     // Otherwise, skip (noop)
   };
 };
+
+// Attempt to auto-load config file at module initialization
+autoLoadConfig();
 
 export const dev: Dev = {
   log: createLogMethod(console.log.bind(console)),
