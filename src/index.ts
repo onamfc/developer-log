@@ -176,26 +176,36 @@ const createLogMethod = (consoleMethod: (...args: any[]) => void): LogMethod => 
 // Attempt to auto-load config file at module initialization
 autoLoadConfig();
 
+// Helper to safely bind console methods (some may not exist in React Native)
+const bindConsoleMethod = (methodName: string): ((...args: any[]) => void) => {
+  const method = (console as any)[methodName];
+  if (typeof method === 'function') {
+    return method.bind(console);
+  }
+  // Fallback to console.log if available, otherwise noop
+  return typeof console.log === 'function' ? console.log.bind(console) : noop;
+};
+
 export const dev: Dev = {
-  log: createLogMethod(console.log.bind(console)),
-  error: createLogMethod(console.error.bind(console)),
-  warn: createLogMethod(console.warn.bind(console)),
-  info: createLogMethod(console.info.bind(console)),
-  debug: createLogMethod(console.debug.bind(console)),
-  trace: createLogMethod(console.trace.bind(console)),
-  table: createLogMethod(console.table.bind(console)),
-  dir: createLogMethod(console.dir.bind(console)),
-  dirxml: createLogMethod(console.dirxml.bind(console)),
-  group: createLogMethod(console.group.bind(console)),
-  groupCollapsed: createLogMethod(console.groupCollapsed.bind(console)),
-  groupEnd: createLogMethod(console.groupEnd.bind(console)),
-  clear: createLogMethod(console.clear.bind(console)),
-  count: createLogMethod(console.count.bind(console)),
-  countReset: createLogMethod(console.countReset.bind(console)),
-  assert: createLogMethod(console.assert.bind(console)),
-  time: createLogMethod(console.time.bind(console)),
-  timeEnd: createLogMethod(console.timeEnd.bind(console)),
-  timeLog: createLogMethod(console.timeLog.bind(console)),
+  log: createLogMethod(bindConsoleMethod('log')),
+  error: createLogMethod(bindConsoleMethod('error')),
+  warn: createLogMethod(bindConsoleMethod('warn')),
+  info: createLogMethod(bindConsoleMethod('info')),
+  debug: createLogMethod(bindConsoleMethod('debug')),
+  trace: createLogMethod(bindConsoleMethod('trace')),
+  table: createLogMethod(bindConsoleMethod('table')),
+  dir: createLogMethod(bindConsoleMethod('dir')),
+  dirxml: createLogMethod(bindConsoleMethod('dirxml')),
+  group: createLogMethod(bindConsoleMethod('group')),
+  groupCollapsed: createLogMethod(bindConsoleMethod('groupCollapsed')),
+  groupEnd: createLogMethod(bindConsoleMethod('groupEnd')),
+  clear: createLogMethod(bindConsoleMethod('clear')),
+  count: createLogMethod(bindConsoleMethod('count')),
+  countReset: createLogMethod(bindConsoleMethod('countReset')),
+  assert: createLogMethod(bindConsoleMethod('assert')),
+  time: createLogMethod(bindConsoleMethod('time')),
+  timeEnd: createLogMethod(bindConsoleMethod('timeEnd')),
+  timeLog: createLogMethod(bindConsoleMethod('timeLog')),
   configure,
   loadConfig,
 };
